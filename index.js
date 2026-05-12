@@ -90,10 +90,14 @@ async function runCompactCommand(state, input) {
     clearComposer(input);
     const button = await findOrOpenNativeCompactButton(input);
     if (!button) {
+      closeSlashOverlays();
       showToast("Compact command is unavailable in this view.");
       return;
     }
     button.click();
+    closeSlashOverlays();
+    window.setTimeout(closeSlashOverlays, 80);
+    window.setTimeout(closeSlashOverlays, 250);
   } catch (error) {
     state.api.log.warn("[compact-command] failed", error);
     showToast(error?.message || "Compact command failed.");
@@ -216,6 +220,32 @@ function clearComposer(input) {
   if (input) setComposerText(input, "");
 }
 
+function closeSlashOverlays() {
+  document.dispatchEvent(new KeyboardEvent("keydown", {
+    key: "Escape",
+    code: "Escape",
+    keyCode: 27,
+    which: 27,
+    bubbles: true,
+    cancelable: true,
+  }));
+  window.dispatchEvent(new KeyboardEvent("keydown", {
+    key: "Escape",
+    code: "Escape",
+    keyCode: 27,
+    which: 27,
+    bubbles: true,
+    cancelable: true,
+  }));
+  document
+    .querySelectorAll('[data-codexpp-slash-overlay="true"], [data-codexpp-slash-menu="true"]')
+    .forEach((node) => {
+      const overlay = node.closest?.('[data-composer-overlay-floating-ui="true"]');
+      if (overlay instanceof HTMLElement) overlay.remove();
+      else node.remove();
+    });
+}
+
 function installStyle() {
   document.getElementById(STYLE_ID)?.remove();
   const style = document.createElement("style");
@@ -272,5 +302,6 @@ if (typeof module !== "undefined") {
   module.exports._internals = {
     parseCompactCommand,
     compactText,
+    closeSlashOverlays,
   };
 }
